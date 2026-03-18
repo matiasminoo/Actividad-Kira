@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor de Presupuestos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- PANTALLA INICIAL -->
+<div id="pantallaInicio" class="pantallaInicio">
+  <h1>Crear presupuesto</h1>
+
+  <input type="text" id="inputInicio" placeholder="Nombre del presupuesto">
+  <button id="btnInicio">Crear</button>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app" class="app" style="display: none;">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <h2>Presupuestos</h2>
+    <button id="btnNuevo">+ Nuevo</button>
+    <ul class="lista" id="listaPresupuestos"></ul>
+  </div>
+
+  <!-- CONTENIDO -->
+  <div class="content">
+
+    <h1>Gestor de Presupuestos</h1>
+    
+    <h2 class="centerText" id="tituloPresupuesto">Sin nombre</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Cantidad</th>
+          <th>Precio</th>
+          <th>Subtotal</th>
+          <th>Borrar item</th>
+        </tr>
+      </thead>
+      <tbody id="tablaItems"></tbody>
+    </table>
+
+    <div class="crearPresupuesto">
+      <button id="agregarItem">Agregar ítem</button>
+    </div>
+
+    <h2>Total: $<span id="total">0</span></h2>
+
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
