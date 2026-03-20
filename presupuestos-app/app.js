@@ -1,7 +1,12 @@
 // ---------- ESTADO ----------
-let presupuestos = JSON.parse(localStorage.getItem("presupuestos")) || [];
+const STORAGE_KEY_USUARIOS = "usuarios";
+let usuarios = Storage.getUsuarios();
+let usuarioActual = null;
+
+let presupuestos = [];
 let presupuestoActual = null;
-let ultimoId = localStorage.getItem("ultimoId") || null;
+
+let modoRegistro = false;
 
 // ---------- ELEMENTOS ----------
 const tituloPresupuesto = document.getElementById("tituloPresupuesto");
@@ -12,41 +17,149 @@ const lista = document.getElementById("listaPresupuestos");
 const pantallaInicio = document.getElementById("pantallaInicio");
 const app = document.getElementById("app");
 
-// ---------- GUARDAR ----------
-function guardar() {
-  localStorage.setItem("presupuestos", JSON.stringify(presupuestos));
-  if (presupuestoActual) {
-    localStorage.setItem("ultimoId", presupuestoActual.id);
-  }
+
+async function hashPassword(password) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+  return hashArray
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-// ---------- CREAR DESDE PANTALLA INICIO ----------
-document.getElementById("btnInicio").addEventListener("click", () => {
-  const nombre = document.getElementById("inputInicio").value.trim();
-  if (!nombre) return;
+// ---------- TOGGLE LOGIN / REGISTRO ----------
+const toggleRegistro = document.getElementById("toggleRegistro");
 
-  const nuevo = {
-    id: Date.now(),
-    nombre,
-    items: [{ nombre: "", cantidad: 1, precio: 0 }]
-  };
+function actualizarTextoToggle() {
+  toggleRegistro.textContent = modoRegistro
+    ? "¿Ya tenés cuenta? Inicia sesión"
+    : "¿No tenés cuenta? Registrarte";
+}
 
-  presupuestos.push(nuevo);
-  presupuestoActual = nuevo;
+toggleRegistro.addEventListener("click", () => {
+  modoRegistro = !modoRegistro;
 
-  guardar();
+  document.querySelector("#pantallaInicio h1").textContent =
+    modoRegistro ? "Registrarse" : "Iniciar sesión";
 
+  document.getElementById("btnLogin").textContent =
+    modoRegistro ? "Crear cuenta" : "Ingresar";
+
+  actualizarTextoToggle();
+});
+
+actualizarTextoToggle();
+
+// ---------- LOGIN / REGISTRO ----------
+document.getElementById("btnLogin").addEventListener("click", async () => {
+  const user = document.getElementById("loginUsuario").value.trim();
+  const pass = document.getElementById("loginPassword").value.trim();
+  const hashed = await hashPassword(pass);
+  if (!user || !pass) return;
+
+  if (modoRegistro) {
+    const existe = usuarios.find(u => u.usuario === user);
+
+    if (existe) {
+      alert("El usuario ya existe");
+      return;
+    }
+
+    const nuevoUsuario = {
+    usuario: user,
+    password: hashed,
+    presupuestos: []
+}
+
+    usuarios.push(nuevoUsuario);
+    Storage.setUsuarios(usuarios);
+
+    alert("Cuenta creada, ahora iniciá sesión");
+
+    modoRegistro = false;
+
+    document.querySelector("#pantallaInicio h1").textContent = "Iniciar sesión";
+    document.getElementById("btnLogin").textContent = "Ingresar";
+    actualizarTextoToggle();
+
+    document.getElementById("loginUsuario").value = "";
+    document.getElementById("loginPassword").value = "";
+
+  } else {
+    const encontrado = usuarios.find(
+  u => u.usuario === user && u.password === hashed
+);
+
+    if (!encontrado) {
+      alert("Usuario o contraseña incorrectos");
+      return;
+    }
+
+    usuarioActual = encontrado;
+    iniciarApp();
+  }
+});
+
+const btnLogout = document.getElementById("btnLogout");
+
+btnLogout.addEventListener("click", () => {
+  usuarioActual = null;
+  presupuestoActual = null;
+  presupuestos = [];
+
+  pantallaInicio.style.display = "flex";
+  app.style.display = "none";
+
+  modoRegistro = false;
+  document.querySelector("#pantallaInicio h1").textContent = "Iniciar sesión";
+  document.getElementById("btnLogin").textContent = "Ingresar";
+  actualizarTextoToggle();
+
+  // limpiar inputs
+  document.getElementById("loginUsuario").value = "";
+  document.getElementById("loginPassword").value = "";
+
+  // reset UI
+  tituloPresupuesto.textContent = "Sin nombre";
+  tabla.innerHTML = "";
+  totalSpan.textContent = 0;
+  lista.innerHTML = "";
+});
+
+// ---------- GUARDAR ----------
+function guardar() {
+  if (!usuarioActual) return;
+
+  usuarioActual.presupuestos = presupuestos;
+  Storage.setUsuarios(usuarios);
+}
+
+// ---------- INICIAR APP ----------
+function iniciarApp() {
   pantallaInicio.style.display = "none";
   app.style.display = "flex";
 
-  tituloPresupuesto.textContent = nombre;
+  presupuestos = usuarioActual.presupuestos || [];
+
+  if (presupuestos.length > 0) {
+    presupuestoActual = presupuestos[0];
+    tituloPresupuesto.textContent = presupuestoActual.nombre;
+  }
 
   renderLista();
   render();
-});
+}
 
-// ---------- CREAR DESDE SIDEBAR (+) ----------
-document.getElementById("btnNuevo").addEventListener("click", () => {
+// ---------- BOTÓN NUEVO ----------
+const btnNuevo = document.getElementById("btnNuevo");
+
+btnNuevo.addEventListener("click", () => {
+  if (!usuarioActual) return;
+
   const nuevo = {
     id: Date.now(),
     nombre: "Nuevo presupuesto",
@@ -70,7 +183,6 @@ function renderLista() {
   presupuestos.forEach(p => {
     const li = document.createElement("li");
 
-    // botón eliminar
     const btnEliminar = document.createElement("button");
     btnEliminar.textContent = "🗑️";
 
@@ -127,10 +239,9 @@ function renderLista() {
 function cargar(id) {
   presupuestoActual = presupuestos.find(p => p.id === id);
 
-  guardar();
-
   tituloPresupuesto.textContent = presupuestoActual.nombre;
 
+  guardar();
   renderLista();
   render();
 }
@@ -150,7 +261,7 @@ function eliminarPresupuesto(id) {
   renderLista();
 }
 
-// ---------- ITEMS ----------
+// ---------- AGREGAR ITEM ----------
 document.getElementById("agregarItem").addEventListener("click", () => {
   if (!presupuestoActual) return;
 
@@ -223,23 +334,4 @@ function calcularTotal() {
   );
 
   totalSpan.textContent = total;
-}
-
-// ---------- INICIALIZACIÓN ----------
-if (presupuestos.length > 0) {
-  pantallaInicio.style.display = "none";
-  app.style.display = "flex";
-
-  if (ultimoId) {
-    presupuestoActual = presupuestos.find(p => p.id == ultimoId);
-  }
-
-  if (!presupuestoActual) {
-    presupuestoActual = presupuestos[0];
-  }
-
-  tituloPresupuesto.textContent = presupuestoActual.nombre;
-
-  renderLista();
-  render();
 }

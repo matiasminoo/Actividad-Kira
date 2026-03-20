@@ -6,13 +6,21 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
+  
 <!-- PANTALLA INICIAL -->
 <div id="pantallaInicio" class="pantallaInicio">
-  <h1>Crear presupuesto</h1>
 
-  <input type="text" id="inputInicio" placeholder="Nombre del presupuesto">
-  <button id="btnInicio">Crear</button>
+  <h1>Iniciar sesión</h1>
+
+  <input type="text" id="loginUsuario" placeholder="Usuario">
+  <input type="password" id="loginPassword" placeholder="Contraseña">
+
+  <button id="btnLogin">Ingresar</button>
+
+  <p id="toggleRegistro" style="cursor:pointer; color:blue;">
+    ¿No tenés cuenta? Registrarte
+  </p>
+
 </div>
 
 <!-- APP PRINCIPAL -->
@@ -20,6 +28,7 @@
 
   <!-- SIDEBAR -->
   <div class="sidebar">
+    <button id="btnLogout">Cerrar sesión</button>
     <h2>Presupuestos</h2>
     <button id="btnNuevo">+ Nuevo</button>
     <ul class="lista" id="listaPresupuestos"></ul>
@@ -55,6 +64,7 @@
 
 </div>
 
+<script src="storage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -151,6 +151,21 @@ td button {
   border: 1px solid #3b82f6;
 }
 
+
+#btnLogout {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  background: #ef4444;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+#btnLogout:hover {
+  background: #dc2626;
+}
+
 /* ---------- PANTALLA INICIO ---------- */
 .pantallaInicio {
   height: 100vh;
